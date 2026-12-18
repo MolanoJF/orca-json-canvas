@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Fixed file cards and note links failing to open on macOS. Heading and block links now use
+  the bundled CLI even when Orca can open a tab directly.
+- Requires Orca 1.4.248 or later and requests `workspace:write` for opening editor tabs.
+
 ## 1.1.1
 
 - Image paste is more robust: if Orca does not send the frame a paste event for Ctrl/Cmd+V, or the
