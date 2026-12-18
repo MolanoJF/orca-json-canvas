@@ -11,7 +11,7 @@
 
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { execFile } from 'node:child_process'
+import childProcess from 'node:child_process'
 import os from 'node:os'
 
 const CHUNK_BYTES = 640 * 1024 // base64 grows by 4/3 -> ~853 KiB, under the 1 MiB answer cap
@@ -89,11 +89,15 @@ function fail(code, message) {
 // ---------------------------------------------------------------------------------------------
 // Orca CLI (fallback for hosts whose plugin API lacks workspace.list / editor.open)
 
-function cliPath() {
-  if (process.env.ORCA_CLI) return process.env.ORCA_CLI
-  // The worker runs as Orca.exe in Node mode; the CLI ships beside it.
-  const bin = path.join(path.dirname(process.execPath), 'resources', 'bin', IS_WIN ? 'orca.exe' : 'orca')
-  return bin
+function cliPath({ env, platform, execPath } = process) {
+  if (env.ORCA_CLI) return env.ORCA_CLI
+  if (platform === 'darwin') {
+    // Electron helpers live in a nested .app under the main bundle's Frameworks.
+    const bundle = execPath.match(/^(.+?\.app\/Contents)\/(?:Frameworks|MacOS)\//)
+    if (bundle) return path.posix.join(bundle[1], 'Resources', 'bin', 'orca')
+  }
+  const paths = platform === 'win32' ? path.win32 : path.posix
+  return paths.join(paths.dirname(execPath), 'resources', 'bin', platform === 'win32' ? 'orca.exe' : 'orca')
 }
 
 // Orca starts workers with a minimal environment; the CLI needs the user's profile folders to
@@ -115,7 +119,7 @@ function cliEnv() {
 
 function runCli(args, timeout = 20_000) {
   return new Promise((resolve, reject) => {
-    execFile(cliPath(), args, { windowsHide: true, timeout, maxBuffer: 32 * 1024 * 1024, env: cliEnv() }, (error, stdout, stderr) => {
+    childProcess.execFile(cliPath(), args, { windowsHide: true, timeout, maxBuffer: 32 * 1024 * 1024, env: cliEnv() }, (error, stdout, stderr) => {
       if (error) {
         let detail = stderr || ''
         try {
@@ -596,7 +600,8 @@ export default function activate(orca) {
     const ws =
       r.workspaces.find((w) => w.path && absKey.startsWith(norm(w.path) + path.sep)) ??
       r.workspaces.find((w) => w.path)
-    if (orca.host.has('editor.open') && ws?.id) {
+    // Only the CLI can position the cursor at a heading or block.
+    if (line === null && ws?.id && orca.host.has('editor.open')) {
       try {
         await orca.host.call('editor.open', { workspaceId: ws.id, path: abs })
         return { opened: true, line, via: 'editor.open' }
@@ -613,4 +618,4 @@ export default function activate(orca) {
 }
 
 // Exported for tests.
-export { findSubpathLine, resolveLink }
+export { cliPath, findSubpathLine, resolveLink }

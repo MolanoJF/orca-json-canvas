@@ -2,7 +2,7 @@
 
 Open, read and edit Obsidian-compatible `.canvas` boards inside Orca. Cards, notes, images, groups
 and connections look, navigate and save like they do in Obsidian, so a board keeps working in
-both tools. Requires Orca 1.4.246 or later.
+both tools. Requires Orca 1.4.248 or later.
 
 ![JSON Canvas showing a demo board with notes, images, groups, a table and connections](images/cover.png)
 
@@ -25,7 +25,9 @@ The raw JSON always stays available in the **Source** tab.
 ## Permissions and privacy
 
 The worker is a small Node process that runs with your user account's access to the machine, which
-is why Orca asks you to approve it. It reads workspace information and its own settings, resolves
+is why Orca asks you to approve it. It requests `workspace:write` to open files in Orca editor tabs.
+Links to headings and blocks use the bundled Orca CLI to jump to the matching line.
+The worker reads workspace information and its own settings, resolves
 local images and notes, and writes only the Markdown notes you edit inline and the images you paste (into a `Sources/`
 folder beside the canvas, never over an existing file), and only inside a known vault. The editor frame is sandboxed (no file system, no network). There is no telemetry.
 
